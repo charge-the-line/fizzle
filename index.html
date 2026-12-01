@@ -89,27 +89,28 @@ a{color:var(--tealdk)}
 // separate sample data and never reads or writes the real progress.
 var HASH=(typeof location!=='undefined')?location.hash:'';
 var DEMO=HASH==='#demo'||HASH==='#demo6',LONG=HASH==='#demo6';
-var KEY=LONG?'fizzle.demo6':DEMO?'fizzle.demo':'fizzle.v1',DAY=86400000;
+var KEY=LONG?'fizzle.demo6b':DEMO?'fizzle.demo':'fizzle.v1',DAY=86400000;
 var SIZES={mini:{label:'7.5 oz mini can',sugar:25,cal:90,caf:21},can:{label:'12 oz can',sugar:39,cal:140,caf:34},bottle:{label:'20 oz bottle',sugar:65,cal:240,caf:57}};
 var mem=null;
 function load(){try{var t=localStorage.getItem(KEY);if(t)return JSON.parse(t);}catch(e){}return mem;}
 var saveFailed=false;
 function save(){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S));saveFailed=localStorage.getItem(KEY)==null;}catch(e){saveFailed=true;}}
-// Six months of made-up history: tokens step down from 5 a week to 1.
+// Six months of made-up history: 21 bottles a week stepping down to 2.
 function demoLong(now){
-  var d0=new Date(now-183*DAY);d0.setHours(8,0,0,0);var start=d0.getTime(),log=[],seed=7,wt={},best={};
+  var d0=new Date(now-183*DAY);d0.setHours(8,0,0,0);var start=d0.getTime(),log=[],seed=7,wt={},best={},base=21,price=4.25,goal=400;
   function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
   function at(day,hour){return start+day*DAY+(hour-8)*3600000;}
-  var plan=[5,4,4,4,3,3,3,3,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1],levels=['quick','hard','expert'];
+  var plan=[14,12,12,10,10,8,8,7,7,6,6,5,5,4,4,4,3,3,3,3,2,2,2,2,2,2,2],levels=['quick','hard','expert'];
   for(var w=0;w<plan.length;w++){wt[w]=plan[w];
     var used=Math.max(0,plan[w]-(rnd()<0.3?1:0)+(rnd()<0.12?1:0)),days=[0,1,2,3,4,5,6].sort(function(){return rnd()-0.5;});
-    for(var i=0;i<used;i++)log.push({k:'coke',t:at(w*7+days[i],rnd()<0.1?16:12)});
-    var beats=2+Math.floor(rnd()*3);for(i=0;i<beats;i++)log.push({k:'beat',t:at(w*7+Math.floor(rnd()*7),15)});
+    for(var i=0;i<used;i++)log.push({k:'coke',t:at(w*7+days[i%7],rnd()<0.06?16:(i<7?11:13))+i*60000});
+    var beats=3+Math.floor(rnd()*4);for(i=0;i<beats;i++)log.push({k:'beat',t:at(w*7+Math.floor(rnd()*7),15)+i*60000});
     var lvl=levels[Math.min(2,Math.floor(w/3)%3+(w>12?1:0))],secs=Math.round({quick:110,hard:700,expert:1300}[lvl]*(1-w*0.012)*(0.9+rnd()*0.2));
-    log.push({k:'solve',t:at(w*7+Math.floor(rnd()*7),15),lvl:lvl,secs:secs});if(best[lvl]==null||secs<best[lvl])best[lvl]=secs;}
+    log.push({k:'solve',t:at(w*7+Math.floor(rnd()*7),15)+500000,lvl:lvl,secs:secs});if(best[lvl]==null||secs<best[lvl])best[lvl]=secs;}
   log=log.filter(function(e){return e.t<now;}).sort(function(a,b){return a.t-b.t;});
-  return {v:1,name:'Demo',baseline:10,tokens:1,size:'can',price:2,cutoff:14,fundName:'Date night',fundGoal:80,start:start,log:log,
-    weekTokens:wt,fundSpent:320,best:best,level:'expert'};
+  var cokeCount=log.filter(function(e){return e.k==='coke';}).length,skipped=Math.max(0,Math.floor(base*((now-start)/DAY)/7)-cokeCount);
+  return {v:1,name:'Demo',baseline:base,tokens:2,size:'bottle',price:price,cutoff:14,fundName:'New purse',fundGoal:goal,start:start,log:log,
+    weekTokens:wt,fundSpent:Math.floor(skipped*price/goal)*goal,best:best,level:'expert'};
 }
 function demoState(now){
   if(LONG)return demoLong(now);
