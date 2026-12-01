@@ -84,13 +84,27 @@ a{color:var(--tealdk)}
 <script src="trivia.js"></script>
 <script>
 'use strict';
-var KEY='fizzle.v1',DAY=86400000;
+// Demo mode: open the address with #demo on the end. It keeps its own
+// separate sample data and never reads or writes the real progress.
+var DEMO=(typeof location!=='undefined')&&location.hash==='#demo';
+var KEY=DEMO?'fizzle.demo':'fizzle.v1',DAY=86400000;
 var SIZES={mini:{label:'7.5 oz mini can',sugar:25,cal:90,caf:21},can:{label:'12 oz can',sugar:39,cal:140,caf:34},bottle:{label:'20 oz bottle',sugar:65,cal:240,caf:57}};
 var mem=null;
 function load(){try{var t=localStorage.getItem(KEY);if(t)return JSON.parse(t);}catch(e){}return mem;}
 var saveFailed=false;
 function save(){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S));saveFailed=localStorage.getItem(KEY)==null;}catch(e){saveFailed=true;}}
+function demoState(now){
+  var d0=new Date(now-17*DAY);d0.setHours(8,0,0,0);var start=d0.getTime(),log=[];
+  function at(day,hour){return start+day*DAY+(hour-8)*3600000;}
+  [[0,12],[1,13],[2,16],[4,11],[5,12],[7,12],[9,13],[10,19],[12,11],[15,12]].forEach(function(x){log.push({k:'coke',t:at(x[0],x[1])});});
+  [[1,15],[3,10],[3,15],[6,14],[8,11],[9,16],[11,15],[13,10],[14,15],[16,14]].forEach(function(x){log.push({k:'beat',t:at(x[0],x[1])});});
+  log.push({k:'solve',t:at(6,14),lvl:'quick',secs:95},{k:'solve',t:at(11,15),lvl:'hard',secs:612},{k:'solve',t:at(14,15),lvl:'expert',secs:1148});
+  log.sort(function(a,b){return a.t-b.t;});
+  return {v:1,name:'Demo',baseline:10,tokens:4,size:'can',price:2,cutoff:14,fundName:'Date night',fundGoal:80,start:start,log:log,
+    weekTokens:{0:5,1:4,2:4},fundSpent:0,best:{quick:95,hard:612,expert:1148},level:'hard'};
+}
 var S=load()||null;
+if(DEMO&&!S){S=demoState(Date.now());save();}
 var ui={tab:'home',toast:null,crave:null,confirm:null,msg:null,draft:null};
 
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -358,6 +372,7 @@ function render(){
   h=ui.tab==='health'?vHealth(now):ui.tab==='wins'?vWins(now):ui.tab==='settings'?vSettings():vHome(now);
   h+='<nav><div>'+['home','health','wins','settings'].map(function(t){return '<button data-act="tab" data-t="'+t+'"'+(ui.tab===t?' class="on" aria-current="page"':'')+'>'+t.charAt(0).toUpperCase()+t.slice(1)+'</button>';}).join('')+'</div></nav>';
   if(saveFailed)h='<div class="card" style="background:#FDE7E4"><div class="md" style="font-weight:600">This phone is not saving Fizzle\'s data.</div><div class="sm" style="color:#14213D">Turn off Private Browsing, or open Fizzle from its home-screen icon.</div></div>'+h;
+  if(DEMO)h='<div class="card" style="background:#FFF4D6"><div class="md" style="font-weight:700">Demo mode</div><div class="sm" style="color:#14213D">Sample data for trying things out. Real progress is stored separately and is not touched.</div><div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button class="small" data-act="demoReset">Reset demo</button><a class="md" href="./" style="padding:10px">Exit demo</a></div></div>'+h;
   if(ui.crave)h+=vCrave();
   if(ui.toast)h+='<div class="toast" role="status"><span>'+esc(ui.toast.text)+'</span>'+(ui.toast.undo?'<button data-act="undo">Undo</button>':'')+'</div>';
   app.innerHTML=h;
@@ -396,8 +411,10 @@ document.addEventListener('click',function(ev){
   else if(a==='restore'){ui.pending=document.getElementById('f-restore').value;try{o=JSON.parse(ui.pending);if(!o||o.v!==1||!Array.isArray(o.log))throw 0;ui.confirm='restore';}catch(e){toast('That does not look like a Fizzle backup.',false);}}
   else if(a==='restoreYes'){S=JSON.parse(ui.pending);save();ui.confirm=null;ui.tab='home';toast('Backup restored.',false);}
   else if(a==='reset'){ui.confirm='reset';}
+  else if(a==='resetYes'&&DEMO){S=demoState(now);save();ui.confirm=null;ui.tab='home';}
   else if(a==='resetYes'){S=null;mem=null;try{localStorage.removeItem(KEY);}catch(e){}ui.confirm=null;ui.tab='home';}
   else if(a==='cancel'){ui.confirm=null;}
+  else if(a==='demoReset'){if(DEMO){S=demoState(now);save();ui.tab='home';ui.crave=null;toast('Demo reset.',false);}}
   render();
 });
 function isField(el){return el&&el.id&&el.id.indexOf('f-')===0&&el.id!=='f-restore';}
@@ -414,6 +431,7 @@ document.addEventListener('change',function(ev){
   else{var changed=o.tokens!==S.tokens;Object.assign(S,o);if(changed)S.weekTokens[weekOf(now)]=o.tokens;save();ui.draft=null;ui.msg='Saved.';}
   if(el)el.textContent=ui.msg;
 });
+if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('hashchange',function(){location.reload();});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)render();});
 render();
 </script>
