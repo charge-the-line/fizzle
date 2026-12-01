@@ -63,7 +63,7 @@ textarea{min-height:90px;font-size:12px}
 .meter .fill{height:18px;border-radius:9px;background:var(--teal);max-width:100%}.meter .fill.over{background:#B45309}
 .meter .tick{position:absolute;top:-5px;width:3px;height:28px;background:var(--ink);border-radius:2px}
 .pile{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.sp{width:16px;height:16px;border-radius:3px;background:#fff}
+.sp{width:14px;height:20px;border-radius:2px;background:#fff;border-top:5px solid #F2B544;border-bottom:2px solid #C9D3DF}
 .bag{display:inline-flex;align-items:center;justify-content:center;width:44px;height:52px;border-radius:6px 6px 10px 10px;background:var(--amber);color:#14213D;font:700 12px Inter,sans-serif}
 .chart{position:relative;display:flex;gap:6px;align-items:stretch;height:170px;margin-top:10px}
 .chart .col{flex:1;display:flex;flex-direction:column;min-width:0;text-align:center}
@@ -95,6 +95,9 @@ var ui={tab:'home',toast:null,crave:null,confirm:null,msg:null,draft:null};
 
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function n0(x){return Math.round(x).toLocaleString('en-US');}
+function pk(g){return Math.round(g/4);}
+function lbs(g){return g<453.6?(g/28.35).toFixed(1)+' oz':(g/453.6).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+' lb';}
+function halves(x){var r=Math.round(x*2)/2;return r%1?r.toFixed(1):String(r);}
 function usd(x){return '$'+x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function dayStart(t){var d=new Date(t);d.setHours(0,0,0,0);return d.getTime();}
 function dayIdx(t){return Math.round((dayStart(t)-dayStart(S.start))/DAY);}
@@ -131,15 +134,15 @@ function hour12(h){return (h%12===0?12:h%12)+':00 '+(h<12?'AM':'PM');}
 function milestones(st){
   var g=st.sugar,lb=g/453.6;
   return [
-    {t:'First Coke skipped',d:'One '+st.size.label+' has '+st.size.sugar+' g of sugar. The American Heart Association suggests most women stay under 25 g of added sugar a day.',on:st.skipped>=1,need:'Skip 1 Coke'},
+    {t:'First Coke skipped',d:'One '+st.size.label+' has about '+pk(st.size.sugar)+' packets of sugar in it. The American Heart Association suggests most women stay under about 6 packets of added sugar a day.',on:st.skipped>=1,need:'Skip 1 Coke'},
     {t:'3 nights of curfew',d:'Caffeine lingers for hours. In a sleep study, a large dose taken 6 hours before bed still cut sleep by about an hour. A Coke has far less caffeine, but late ones still count.',on:st.streak>=3,need:'3 days in a row with no Coke after '+hour12(S.cutoff)},
     {t:'Past the slump',d:'If cutting back brought headaches or tiredness, research finds that usually starts within a day, peaks around day 2, and is over within 2 to 9 days.',on:st.day>=9,need:'Reach day 10'},
     {t:'10 Cokes skipped',d:'Each sip of soda starts an acid attack on tooth enamel that lasts about 20 minutes. Your teeth have sat out 10 drinks of that.',on:st.skipped>=10,need:'Skip 10 Cokes'},
-    {t:'1 pound of sugar skipped',d:'A full 1 lb bag of sugar that you did not drink.',on:lb>=1,need:n0(Math.max(0,453.6-g))+' g to go'},
+    {t:'1 pound of sugar skipped',d:'A full 1 lb bag of sugar that you did not drink.',on:lb>=1,need:lbs(Math.max(0,453.6-g))+' to go'},
     {t:'Curfew for 2 weeks',d:'14 days in a row with no late Coke.',on:st.streak>=14,need:'14-day curfew streak'},
-    {t:'5 pounds of sugar skipped',d:'That is a large bag of sugar from the baking aisle.',on:lb>=5,need:n0(Math.max(0,2268-g))+' g to go'},
+    {t:'5 pounds of sugar skipped',d:'That is a large bag of sugar from the baking aisle.',on:lb>=5,need:lbs(Math.max(0,2268-g))+' to go'},
     {t:'90 days on the plan',d:'In a 3-month study, people who cut back on sugar rated the same foods as tasting sweeter. Your next Coke may taste sweeter than you remember.',on:st.day>=89,need:'Reach day 90'},
-    {t:'10 pounds of sugar skipped',d:'Ten pounds. That is worth a brag.',on:lb>=10,need:n0(Math.max(0,4536-g))+' g to go'}
+    {t:'10 pounds of sugar skipped',d:'Ten pounds. That is worth a brag.',on:lb>=10,need:lbs(Math.max(0,4536-g))+' to go'}
   ];
 }
 
@@ -254,7 +257,7 @@ function vHome(now){
   '<div class="card"><div class="row md" style="font-weight:600"><div>This week: '+n0(st.score)+' pts</div></div><div class="bar" style="margin:8px 0"><div style="width:'+pct+'%"></div></div><div class="sm">'+bestLine+'</div></div>'+
   '<div class="grid2">'+
   tile('Cokes skipped',n0(st.skipped),'vs your old normal')+
-  tile('Sugar skipped',n0(st.sugar)+' g','about '+n0(st.sugar/4.2)+' teaspoons')+
+  tile('Sugar skipped',lbs(st.sugar),'about '+n0(pk(st.sugar))+' sugar packets')+
   tile(esc(S.fundName)+' fund',usd(st.money),goalPct>=100?'Goal reached':'of '+usd(S.fundGoal)+' goal')+
   tile('Curfew streak',st.streak+(st.streak===1?' day':' days'),st.lateToday?'late Coke today':'no Coke after '+hour12(S.cutoff))+'</div>'+
   (goalPct>=100?'<div class="card done"><div class="md" style="font-weight:600">You filled the '+esc(S.fundName)+' fund. Go spend it.</div><button class="small" style="margin-top:8px" data-act="cashout">I spent it. Start the next one</button></div>':'')+
@@ -286,7 +289,7 @@ function vCrave(){
   }
   left=st.tokens-st.used;
   return '<div class="full onDark"><div class="in"><div><button class="ghost" style="color:var(--soft)" data-act="closeCrave">Back</button></div><div><h1>Craving check</h1><div class="md" style="color:#E2E8F0;margin-top:6px">'+(won?'You outlasted it. Still want one? Your call.':'Solve it, get 3 trivia right, or outlast the timer. If you still want a Coke after, it is yours.')+'</div></div>'+
-  '<div class="pile" role="img" aria-label="'+Math.round(st.size.sugar/4.2)+' teaspoons of sugar">'+spoons(Math.round(st.size.sugar/4.2))+'<span class="sm" style="color:var(--soft);margin-left:6px">the sugar in one, in teaspoons</span></div>'+
+  '<div class="pile" role="img" aria-label="'+pk(st.size.sugar)+' sugar packets">'+spoons(pk(st.size.sugar))+'<span class="sm" style="color:var(--soft);margin-left:6px">the sugar packets in one</span></div>'+
   '<div class="row" style="background:var(--navy2);border-radius:14px;padding:10px 16px;align-items:center"><div class="sm" style="color:var(--soft)">Craving timer</div><div class="num" id="clock" style="color:var(--amber);font-size:30px">'+clock()+'</div></div>'+body+
   '<div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><button class="primary" data-act="beat"'+(won?'':' disabled')+'>Craving passed (+25 pts)</button><button data-act="cokeFromCrave">'+(left>0?'Use a token ('+left+' left this week)':'Have one anyway')+'</button><div class="sm" style="color:var(--soft);text-align:center">Using a token is not a loss. It is part of the plan.</div></div></div></div>';
 }
@@ -296,40 +299,40 @@ function dayDate(d){var dt=new Date(S.start);dt.setHours(0,0,0,0);dt.setDate(dt.
 function vHealth(now){
   var st=stats(now),size=st.size,perDay={},perWeek={},i,d,w;
   cokes().forEach(function(e){var di=dayIdx(e.t),wi=weekOf(e.t);perDay[di]=(perDay[di]||0)+1;perWeek[wi]=(perWeek[wi]||0)+1;});
-  var LIMIT=25,todayG=(perDay[st.day]||0)*size.sugar,scale=Math.max(LIMIT*2,todayG),oneTsp=Math.round(size.sugar/4.2);
+  var LIMIT=25,todayG=(perDay[st.day]||0)*size.sugar,scale=Math.max(LIMIT*2,todayG),onePk=pk(size.sugar);
   var h='<h1>Health</h1>';
   // Today against the daily limit
-  h+='<div class="card"><div class="eyebrow" style="color:var(--mute)">Sugar from Coke today</div><div class="num" style="font-size:34px">'+n0(todayG)+' g</div>'+
-  '<div class="meter" role="img" aria-label="'+n0(todayG)+' grams today against a 25 gram daily limit"><div class="fill'+(todayG>LIMIT?' over':'')+'" style="width:'+(todayG/scale*100)+'%"></div><div class="tick" style="left:'+(LIMIT/scale*100)+'%"></div></div>'+
-  '<div class="row sm"><div>0 g</div><div style="font-weight:600;color:var(--ink)">Line: 25 g, the daily limit for added sugar</div></div>'+
+  h+='<div class="card"><div class="eyebrow" style="color:var(--mute)">Sugar from Coke today</div><div class="num" style="font-size:34px">'+n0(pk(todayG))+(pk(todayG)===1?' packet':' packets')+'</div>'+
+  '<div class="meter" role="img" aria-label="'+n0(pk(todayG))+' sugar packets today against a daily limit of 6"><div class="fill'+(todayG>LIMIT?' over':'')+'" style="width:'+(todayG/scale*100)+'%"></div><div class="tick" style="left:'+(LIMIT/scale*100)+'%"></div></div>'+
+  '<div class="row sm"><div>0</div><div style="font-weight:600;color:var(--ink)">Line: 6 packets, the daily limit for added sugar</div></div>'+
   '<div class="md" style="margin-top:8px">'+(todayG===0?'Nothing from Coke so far today.':todayG>LIMIT?'That is '+n0(todayG/LIMIT*100)+'% of the limit the American Heart Association suggests for most women.':'Under the line so far.')+'</div></div>';
   // What one is
-  h+='<div class="dark"><div class="eyebrow" style="color:var(--soft)">One '+esc(size.label)+'</div><div class="pile" style="margin:10px 0" role="img" aria-label="'+oneTsp+' teaspoons of sugar">'+spoons(oneTsp)+'</div><div class="md" style="color:#E2E8F0">'+size.sugar+' g of sugar, about '+oneTsp+' teaspoons. Each square is 1 teaspoon.</div></div>';
+  h+='<div class="dark"><div class="eyebrow" style="color:var(--soft)">One '+esc(size.label)+'</div><div class="pile" style="margin:10px 0" role="img" aria-label="'+onePk+' sugar packets">'+spoons(onePk)+'</div><div class="md" style="color:#E2E8F0">About '+onePk+' sugar packets, the kind on a diner table. That is as much sugar as about '+halves(size.sugar/10)+' glazed doughnuts.</div></div>';
   // This week by day
   var oldDaily=S.baseline/7*size.sugar,maxG=Math.max(oldDaily,size.sugar),bars='',names=['S','M','T','W','T','F','S'];
   for(d=st.w*7;d<st.w*7+7;d++){var g=(perDay[d]||0)*size.sugar;if(g>maxG)maxG=g;}
   for(d=st.w*7;d<st.w*7+7;d++){var gd=(perDay[d]||0)*size.sugar,future=d>st.day;
-    bars+='<div class="col'+(d===st.day?' today':'')+'"><div class="val">'+(future?'':n0(gd))+'</div><div class="track"><div class="bar'+(gd===0?' zero':'')+'" style="height:'+(future?0:Math.max(gd/maxG*100,gd?4:0))+'%"></div></div><div class="lab">'+names[dayDate(d).getDay()]+'</div></div>';}
-  h+='<div class="card"><div class="eyebrow" style="color:var(--mute)">This week, grams of sugar by day</div><div class="chart"><div class="ref" style="bottom:'+(20+oldDaily/maxG*134)+'px"><span>old normal, '+n0(oldDaily)+' g a day</span></div>'+bars+'</div></div>';
+    bars+='<div class="col'+(d===st.day?' today':'')+'"><div class="val">'+(future?'':n0(pk(gd)))+'</div><div class="track"><div class="bar'+(gd===0?' zero':'')+'" style="height:'+(future?0:Math.max(gd/maxG*100,gd?4:0))+'%"></div></div><div class="lab">'+names[dayDate(d).getDay()]+'</div></div>';}
+  h+='<div class="card"><div class="eyebrow" style="color:var(--mute)">This week, sugar packets by day</div><div class="chart"><div class="ref" style="bottom:'+(20+oldDaily/maxG*134)+'px"><span>old normal, '+n0(pk(oldDaily))+' a day</span></div>'+bars+'</div></div>';
   // Week by week
   var before=S.baseline*size.sugar,first=Math.max(0,st.w-5),maxW=before,wb='';
   for(w=first;w<=st.w;w++)maxW=Math.max(maxW,(perWeek[w]||0)*size.sugar);
-  wb+='<div class="col"><div class="val">'+n0(before)+'</div><div class="track"><div class="bar grey" style="height:'+(before/maxW*100)+'%"></div></div><div class="lab">Before</div></div>';
+  wb+='<div class="col"><div class="val">'+n0(pk(before))+'</div><div class="track"><div class="bar grey" style="height:'+(before/maxW*100)+'%"></div></div><div class="lab">Before</div></div>';
   for(w=first;w<=st.w;w++){var gw=(perWeek[w]||0)*size.sugar;
-    wb+='<div class="col'+(w===st.w?' today':'')+'"><div class="val">'+n0(gw)+'</div><div class="track"><div class="bar'+(gw===0?' zero':'')+'" style="height:'+Math.max(gw/maxW*100,gw?4:0)+'%"></div></div><div class="lab">'+(w===st.w?'Now':'Wk '+(w+1))+'</div></div>';}
-  h+='<div class="card"><div class="eyebrow" style="color:var(--mute)">Week by week, grams of sugar from Coke</div><div class="chart">'+wb+'</div><div class="sm">"Before" is a normal week when you started. "Now" is this week so far.</div></div>';
+    wb+='<div class="col'+(w===st.w?' today':'')+'"><div class="val">'+n0(pk(gw))+'</div><div class="track"><div class="bar'+(gw===0?' zero':'')+'" style="height:'+Math.max(gw/maxW*100,gw?4:0)+'%"></div></div><div class="lab">'+(w===st.w?'Now':'Wk '+(w+1))+'</div></div>';}
+  h+='<div class="card"><div class="eyebrow" style="color:var(--mute)">Week by week, sugar packets from Coke</div><div class="chart">'+wb+'</div><div class="sm">"Before" is a normal week when you started. "Now" is this week so far.</div></div>';
   // What she did not drink
-  var bags=Math.floor(st.sugar/453.6),rest=Math.floor((st.sugar-bags*453.6)/4.2),bagHtml='';
+  var bags=Math.floor(st.sugar/453.6),rest=Math.floor((st.sugar-bags*453.6)/4),bagHtml='';
   for(i=0;i<bags;i++)bagHtml+='<span class="bag">1 lb</span>';
-  h+='<div class="dark"><div class="eyebrow" style="color:var(--soft)">Sugar you did not drink</div><div class="num" style="font-size:34px;margin-top:4px">'+n0(st.sugar)+' g</div>'+
-  '<div class="pile" style="margin:10px 0" role="img" aria-label="'+bags+' one-pound bags and '+rest+' teaspoons">'+bagHtml+spoons(rest)+'</div>'+
-  '<div class="md" style="color:#E2E8F0">'+(st.sugar===0?'This fills up as the days go by. Each square is 1 teaspoon, and 108 of them make a 1 lb bag.':(bags?n0(bags)+(bags===1?' bag':' bags')+' of sugar and ':'')+n0(rest)+(rest===1?' teaspoon':' teaspoons')+'. Each square is 1 teaspoon.')+'</div></div>';
+  h+='<div class="dark"><div class="eyebrow" style="color:var(--soft)">Sugar you did not drink</div><div class="num" style="font-size:34px;margin-top:4px">'+lbs(st.sugar)+'</div>'+
+  '<div class="pile" style="margin:10px 0" role="img" aria-label="'+bags+' one-pound bags and '+rest+' sugar packets">'+bagHtml+spoons(rest)+'</div>'+
+  '<div class="md" style="color:#E2E8F0">'+(st.sugar===0?'This fills up as the days go by. Each one is a sugar packet, and 113 of them make a 1 lb bag.':(bags?n0(bags)+' one-pound '+(bags===1?'bag':'bags')+' of sugar and ':'')+n0(rest)+(rest===1?' packet':' packets')+'.')+'</div></div>';
   h+='<div class="grid2">'+tile('Calories not drunk',n0(st.cal),'from '+n0(st.skipped)+' skipped')+tile('Caffeine skipped',n0(st.skipped*size.caf)+' mg','about '+size.caf+' mg each')+'</div>';
   return h;
 }
 function vWins(now){
   var st=stats(now),ms=milestones(st),h='<h1>Wins</h1>';
-  h+='<div class="brag"><div class="eyebrow" style="color:var(--soft)">'+esc(S.name||'My')+(S.name?"'s":'')+' Fizzle card</div><div class="num" style="font-size:34px">'+n0(st.skipped)+' Cokes skipped</div><div class="md" style="color:#E2E8F0">'+n0(st.sugar)+' g of sugar · '+n0(st.cal)+' calories · '+usd(st.skipped*S.price)+' saved · day '+(st.day+1)+'</div></div>'+
+  h+='<div class="brag"><div class="eyebrow" style="color:var(--soft)">'+esc(S.name||'My')+(S.name?"'s":'')+' Fizzle card</div><div class="num" style="font-size:34px">'+n0(st.skipped)+' Cokes skipped</div><div class="md" style="color:#E2E8F0">'+lbs(st.sugar)+' of sugar · '+n0(st.cal)+' calories · '+usd(st.skipped*S.price)+' saved · day '+(st.day+1)+'</div></div>'+
   '<button data-act="brag">Copy this to brag</button>';
   h+='<h2 style="margin-top:8px">Milestones</h2>';
   ms.forEach(function(m){h+='<div class="card '+(m.on?'done':'lock')+'"><div class="md" style="font-weight:600">'+esc(m.t)+'</div><div class="sm" style="color:#2D3748">'+esc(m.on?m.d:m.need+'.')+'</div></div>';});
@@ -345,7 +348,7 @@ function vSettings(){
   h+='<h2 style="margin-top:8px">Backup</h2><div class="card"><div class="sm">Your data lives only on this phone. Copy a backup now and then, and paste it into Notes.</div><div style="display:flex;gap:8px;margin:8px 0"><button class="small" data-act="backup">Copy backup</button></div><label for="f-restore">Restore from a backup</label><textarea id="f-restore" placeholder="Paste a backup here"></textarea>'+
   (ui.confirm==='restore'?'<div class="md" style="margin:8px 0">Replace everything on this phone with the pasted backup?</div><div style="display:flex;gap:8px"><button class="small" data-act="restoreYes">Replace</button><button class="ghost" data-act="cancel">Cancel</button></div>':'<button class="small" style="margin-top:8px" data-act="restore">Restore</button>')+
   (ui.confirm==='reset'?'<div class="md" style="margin:12px 0 8px">Erase everything and start over?</div><div style="display:flex;gap:8px"><button class="small" data-act="resetYes">Erase</button><button class="ghost" data-act="cancel">Cancel</button></div>':'<div><button class="ghost" style="color:var(--red);margin-top:8px" data-act="reset">Start over</button></div>')+'</div>';
-  h+='<h2 style="margin-top:8px">Where the facts come from</h2><div class="card sm" style="color:var(--ink);line-height:1.6">Sugar, calories and caffeine: the Coca-Cola nutrition label.<br><a href="https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/sugar/added-sugars" target="_blank" rel="noopener">American Heart Association: added sugars</a><br><a href="https://pubmed.ncbi.nlm.nih.gov/15448977/" target="_blank" rel="noopener">Juliano and Griffiths, 2004: caffeine withdrawal</a><br><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3805807" target="_blank" rel="noopener">Drake and others, 2013: caffeine and sleep</a><br><a href="https://wda.org/for-the-public/sip-tips" target="_blank" rel="noopener">Wisconsin Dental Association: Sip Tips</a><br><a href="https://pubmed.ncbi.nlm.nih.gov/26607941/" target="_blank" rel="noopener">Wise and others, 2016: sugar and sweet taste</a><br>Fizzle is a habit game, not medical advice.</div>';
+  h+='<h2 style="margin-top:8px">Where the facts come from</h2><div class="card sm" style="color:var(--ink);line-height:1.6">Sugar, calories and caffeine: the Coca-Cola nutrition label.<br>A sugar packet is counted as 4 g of sugar and a glazed doughnut as 10 g.<br><a href="https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/sugar/added-sugars" target="_blank" rel="noopener">American Heart Association: added sugars</a><br><a href="https://pubmed.ncbi.nlm.nih.gov/15448977/" target="_blank" rel="noopener">Juliano and Griffiths, 2004: caffeine withdrawal</a><br><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3805807" target="_blank" rel="noopener">Drake and others, 2013: caffeine and sleep</a><br><a href="https://wda.org/for-the-public/sip-tips" target="_blank" rel="noopener">Wisconsin Dental Association: Sip Tips</a><br><a href="https://pubmed.ncbi.nlm.nih.gov/26607941/" target="_blank" rel="noopener">Wise and others, 2016: sugar and sweet taste</a><br>Fizzle is a habit game, not medical advice.</div>';
   return h;
 }
 function render(){
@@ -388,7 +391,7 @@ document.addEventListener('click',function(ev){
   else if(a==='keep'){S.sugSeen=weekOf(now);save();}
   else if(a==='cashout'){S.fundSpent=(S.fundSpent||0)+S.fundGoal;save();toast('Enjoy it. The fund starts filling again.',false);}
   else if(a==='del'){S.log.splice(Number(b.dataset.i),1);save();}
-  else if(a==='brag'){var st=stats(now);copy((S.name?S.name+' has':'I have')+' skipped '+n0(st.skipped)+' Cokes: '+n0(st.sugar)+' g of sugar and '+usd(st.skipped*S.price)+' not spent. Day '+(st.day+1)+' on Fizzle.','Copied. Paste it in a text.');return;}
+  else if(a==='brag'){var st=stats(now);copy((S.name?S.name+' has':'I have')+' skipped '+n0(st.skipped)+' Cokes: '+lbs(st.sugar)+' of sugar and '+usd(st.skipped*S.price)+' not spent. Day '+(st.day+1)+' on Fizzle.','Copied. Paste it in a text.');return;}
   else if(a==='backup'){copy(JSON.stringify(S),'Backup copied. Paste it into Notes.');return;}
   else if(a==='restore'){ui.pending=document.getElementById('f-restore').value;try{o=JSON.parse(ui.pending);if(!o||o.v!==1||!Array.isArray(o.log))throw 0;ui.confirm='restore';}catch(e){toast('That does not look like a Fizzle backup.',false);}}
   else if(a==='restoreYes'){S=JSON.parse(ui.pending);save();ui.confirm=null;ui.tab='home';toast('Backup restored.',false);}
