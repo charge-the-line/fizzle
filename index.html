@@ -68,9 +68,10 @@ var KEY='fizzle.v1',DAY=86400000;
 var SIZES={mini:{label:'7.5 oz mini can',sugar:25,cal:90,caf:21},can:{label:'12 oz can',sugar:39,cal:140,caf:34},bottle:{label:'20 oz bottle',sugar:65,cal:240,caf:57}};
 var mem=null;
 function load(){try{var t=localStorage.getItem(KEY);if(t)return JSON.parse(t);}catch(e){}return mem;}
-function save(){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+var saveFailed=false;
+function save(){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S));saveFailed=localStorage.getItem(KEY)==null;}catch(e){saveFailed=true;}}
 var S=load()||null;
-var ui={tab:'home',toast:null,crave:null,confirm:null,msg:null,sugTok:false};
+var ui={tab:'home',toast:null,crave:null,confirm:null,msg:null,draft:null};
 
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function n0(x){return Math.round(x).toLocaleString('en-US');}
@@ -199,6 +200,7 @@ function vSetup(){
   '</div><button class="primary" data-act="setup">Start</button>'+(ui.msg?'<div class="sm" style="color:var(--red)">'+esc(ui.msg)+'</div>':'');
 }
 function form(v){
+  v=Object.assign({},v,ui.draft||{});
   var sizes=Object.keys(SIZES).map(function(k){return '<option value="'+k+'"'+(v.size===k?' selected':'')+'>'+SIZES[k].label+'</option>';}).join('');
   var hours='';for(var h=10;h<=20;h++)hours+='<option value="'+h+'"'+(Number(v.cutoff)===h?' selected':'')+'>'+hour12(h)+'</option>';
   return '<label for="f-name">Your name</label><input id="f-name" value="'+esc(v.name)+'" autocomplete="off">'+
@@ -272,7 +274,7 @@ function vWins(now){
   return h;
 }
 function vSettings(){
-  var h='<h1>Settings</h1><div class="card">'+form({name:S.name,baseline:S.baseline,tokens:S.tokens,size:S.size,price:S.price.toFixed(2),cutoff:S.cutoff,fundName:S.fundName,fundGoal:S.fundGoal})+'<button class="small" style="margin-top:12px" data-act="saveSettings">Save</button>'+(ui.msg?'<div class="sm" style="margin-top:6px">'+esc(ui.msg)+'</div>':'')+'</div>';
+  var h='<h1>Settings</h1><div class="card">'+form({name:S.name,baseline:S.baseline,tokens:S.tokens,size:S.size,price:S.price.toFixed(2),cutoff:S.cutoff,fundName:S.fundName,fundGoal:S.fundGoal})+'<div class="sm" id="f-msg" style="margin-top:10px">'+esc(ui.msg||'Changes save as you make them.')+'</div></div>';
   var week=S.log.map(function(e,i){return {e:e,i:i};}).filter(function(x){return weekOf(x.e.t)===weekOf(Date.now());}).reverse();
   h+='<h2 style="margin-top:8px">This week\'s log</h2>'+(week.length?week.map(function(x){var d=new Date(x.e.t);return '<div class="card row" style="align-items:center"><div class="md">'+(x.e.k==='coke'?'Coke':'Craving beaten')+' · '+d.toLocaleDateString('en-US',{weekday:'short'})+' '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'</div><button class="ghost" data-act="del" data-i="'+x.i+'">Remove</button></div>';}).join(''):'<div class="sm">Nothing logged yet this week.</div>');
   h+='<h2 style="margin-top:8px">Backup</h2><div class="card"><div class="sm">Your data lives only on this phone. Copy a backup now and then, and paste it into Notes.</div><div style="display:flex;gap:8px;margin:8px 0"><button class="small" data-act="backup">Copy backup</button></div><label for="f-restore">Restore from a backup</label><textarea id="f-restore" placeholder="Paste a backup here"></textarea>'+
@@ -287,6 +289,7 @@ function render(){
   ensureWeeks(now);
   h=ui.tab==='wins'?vWins(now):ui.tab==='settings'?vSettings():vHome(now);
   h+='<nav><div>'+['home','wins','settings'].map(function(t){return '<button data-act="tab" data-t="'+t+'"'+(ui.tab===t?' class="on" aria-current="page"':'')+'>'+t.charAt(0).toUpperCase()+t.slice(1)+'</button>';}).join('')+'</div></nav>';
+  if(saveFailed)h='<div class="card" style="background:#FDE7E4"><div class="md" style="font-weight:600">This phone is not saving Fizzle\'s data.</div><div class="sm" style="color:#14213D">Turn off Private Browsing, or open Fizzle from its home-screen icon.</div></div>'+h;
   if(ui.crave)h+=vCrave();
   if(ui.toast)h+='<div class="toast" role="status"><span>'+esc(ui.toast.text)+'</span>'+(ui.toast.undo?'<button data-act="undo">Undo</button>':'')+'</div>';
   app.innerHTML=h;
@@ -297,8 +300,8 @@ function copy(text,ok){
 }
 document.addEventListener('click',function(ev){
   var b=ev.target.closest('[data-act]');if(!b)return;var a=b.dataset.act,now=Date.now(),c=ui.crave,o;
-  if(a==='setup'){o=readForm();if(typeof o==='string'){ui.msg=o;}else{S=Object.assign(o,{v:1,start:now,log:[],weekTokens:{0:o.tokens},fundSpent:0});ui.msg=null;save();}}
-  else if(a==='tab'){ui.tab=b.dataset.t;ui.msg=null;ui.confirm=null;window.scrollTo(0,0);}
+  if(a==='setup'){o=readForm();if(typeof o==='string'){ui.msg=o;}else{S=Object.assign(o,{v:1,start:now,log:[],weekTokens:{0:o.tokens},fundSpent:0});ui.msg=null;ui.draft=null;save();}}
+  else if(a==='tab'){ui.tab=b.dataset.t;ui.msg=null;ui.draft=null;ui.confirm=null;window.scrollTo(0,0);}
   else if(a==='coke'){logCoke(now);}
   else if(a==='undo'){undo();return;}
   else if(a==='crave'){startCrave();}
@@ -313,7 +316,6 @@ document.addEventListener('click',function(ev){
   else if(a==='drop'){S.tokens=Math.max(0,S.tokens-1);S.weekTokens[weekOf(now)]=S.tokens;S.sugSeen=weekOf(now);save();toast('Now '+S.tokens+' a week. Nice.',false);}
   else if(a==='keep'){S.sugSeen=weekOf(now);save();}
   else if(a==='cashout'){S.fundSpent=(S.fundSpent||0)+S.fundGoal;save();toast('Enjoy it. The fund starts filling again.',false);}
-  else if(a==='saveSettings'){o=readForm();if(typeof o==='string'){ui.msg=o;}else{var changed=o.tokens!==S.tokens;Object.assign(S,o);if(changed)S.weekTokens[weekOf(now)]=o.tokens;save();ui.msg='Saved.';}}
   else if(a==='del'){S.log.splice(Number(b.dataset.i),1);save();}
   else if(a==='brag'){var st=stats(now);copy((S.name?S.name+' has':'I have')+' skipped '+n0(st.skipped)+' Cokes: '+n0(st.sugar)+' g of sugar and '+usd(st.skipped*S.price)+' not spent. Day '+(st.day+1)+' on Fizzle.','Copied. Paste it in a text.');return;}
   else if(a==='backup'){copy(JSON.stringify(S),'Backup copied. Paste it into Notes.');return;}
@@ -323,6 +325,17 @@ document.addEventListener('click',function(ev){
   else if(a==='resetYes'){S=null;mem=null;try{localStorage.removeItem(KEY);}catch(e){}ui.confirm=null;ui.tab='home';}
   else if(a==='cancel'){ui.confirm=null;}
   render();
+});
+function isField(el){return el&&el.id&&el.id.indexOf('f-')===0&&el.id!=='f-restore';}
+// Remember what is being typed, so a redraw never wipes it.
+document.addEventListener('input',function(ev){if(!isField(ev.target))return;ui.draft=ui.draft||{};ui.draft[ev.target.id.slice(2)]=ev.target.value;});
+// Settings save themselves as each field is finished.
+document.addEventListener('change',function(ev){
+  if(!S||ui.tab!=='settings'||!isField(ev.target))return;
+  var o=readForm(),now=Date.now(),el=document.getElementById('f-msg');
+  if(typeof o==='string'){ui.msg=o;}
+  else{var changed=o.tokens!==S.tokens;Object.assign(S,o);if(changed)S.weekTokens[weekOf(now)]=o.tokens;save();ui.draft=null;ui.msg='Saved.';}
+  if(el)el.textContent=ui.msg;
 });
 document.addEventListener('visibilitychange',function(){if(!document.hidden)render();});
 render();
