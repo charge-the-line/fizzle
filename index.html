@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fizzle">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F4F6F8">
+<title>Fizzle</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+:root{--bg:#F4F6F8;--ink:#14213D;--mute:#4A5568;--card:#FFFFFF;--teal:#0E7C7B;--tealdk:#0B5F5E;--tint:#E3F1F0;--amber:#F2B544;--navy2:#1E2D4F;--soft:#B8C4D6;--red:#B42318}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#app{max-width:460px;margin:0 auto;padding:20px 18px 96px;display:flex;flex-direction:column;gap:12px;min-height:100vh}
+h1,h2,.num{font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;margin:0}
+h1{font-size:26px}h2{font-size:20px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.card{background:var(--card);border-radius:14px;padding:12px 14px}
+.dark{background:var(--ink);color:#fff;border-radius:18px;padding:16px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.sm{font-size:12px;color:var(--mute)}.md{font-size:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.num{font-size:26px;line-height:1.15}
+button,.btn{font:inherit;cursor:pointer;border-radius:14px;min-height:48px;padding:12px 16px;font-weight:600;font-size:15px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);width:100%}
+button.primary{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700;font-size:17px;min-height:54px}
+button.ghost{border-color:transparent;color:var(--tealdk);width:auto;min-height:44px;padding:8px 10px}
+button.small{width:auto;min-height:44px;padding:8px 14px;font-size:14px}
+button:disabled{opacity:.45}
+.onDark button{border-color:var(--soft);color:#fff}.onDark button.primary{border-color:var(--teal)}
+.tokens{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tok{width:36px;height:36px;border-radius:50%;background:var(--amber)}.tok.used{background:#3A4A68}.tok.over{background:#E58A7B}
+.bar{height:10px;border-radius:5px;background:#E2E8F0;overflow:hidden}.bar>div{height:10px;background:var(--teal)}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E2E8F0;padding-bottom:env(safe-area-inset-bottom)}
+nav div{max-width:460px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+nav button{border:none;border-radius:0;min-height:56px;color:var(--mute)}nav button.on{color:var(--tealdk);font-weight:700}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1.5px solid #CBD5E0;border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:90px;font-size:12px}
+.sud{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;background:#fff;border-radius:14px;padding:10px}
+.cell{aspect-ratio:1;border:none;border-radius:6px;min-height:0;padding:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px;background:#EDF0F4;color:var(--ink)}
+.cell.blank{background:var(--tint);color:var(--tealdk)}.cell.sel{outline:3px solid var(--amber)}.cell.bad{color:var(--red);background:#FDE7E4}
+.cell.br{margin-right:5px}.cell.bb{margin-bottom:5px}
+.pad{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.pad button{min-height:46px;padding:0;border:none;background:var(--navy2);color:#fff;font-size:18px;border-radius:10px}
+.opt{text-align:left;background:var(--navy2);border:none;color:#fff}.opt.right{background:var(--teal)}.opt.wrong{background:#7A2E26}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:8px;align-items:center;font-size:14px;max-width:92%;z-index:5}
+.toast button{color:var(--amber);border:none;width:auto;min-height:40px;padding:6px 10px}
+.lock{opacity:.55}.done{background:var(--tint)}
+a{color:var(--tealdk)}
+.full{position:fixed;inset:0;background:var(--ink);color:#fff;overflow:auto;z-index:4;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.full .in{max-width:460px;margin:0 auto;padding:16px 18px 24px;display:flex;flex-direction:column;gap:14px;min-height:100%}
+.brag{background:var(--ink);color:#fff;border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:10px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+var KEY='fizzle.v1',DAY=86400000;
+var SIZES={mini:{label:'7.5 oz mini can',sugar:25,cal:90,caf:21},can:{label:'12 oz can',sugar:39,cal:140,caf:34},bottle:{label:'20 oz bottle',sugar:65,cal:240,caf:57}};
+var mem=null;
+function load(){try{var t=localStorage.getItem(KEY);if(t)return JSON.parse(t);}catch(e){}return mem;}
+function save(){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+var S=load()||null;
+var ui={tab:'home',toast:null,crave:null,confirm:null,msg:null,sugTok:false};
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function n0(x){return Math.round(x).toLocaleString('en-US');}
+function usd(x){return '$'+x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function dayStart(t){var d=new Date(t);d.setHours(0,0,0,0);return d.getTime();}
+function dayIdx(t){return Math.round((dayStart(t)-dayStart(S.start))/DAY);}
+function weekOf(t){return Math.floor(dayIdx(t)/7);}
+function cokes(){return S.log.filter(function(e){return e.k==='coke';});}
+function isLate(e){return new Date(e.t).getHours()>=S.cutoff;}
+function tokensFor(w){return S.weekTokens[w]!=null?S.weekTokens[w]:S.tokens;}
+function ensureWeeks(now){var w=weekOf(now);for(var i=0;i<=w;i++)if(S.weekTokens[i]==null)S.weekTokens[i]=S.tokens;}
+
+// ---- The numbers ----
+function stats(now){
+  var size=SIZES[S.size]||SIZES.can,all=cokes(),w=weekOf(now),today=dayIdx(now);
+  var expected=Math.floor(S.baseline*((now-S.start)/DAY)/7);
+  var skipped=Math.max(0,expected-all.length);
+  var used=all.filter(function(e){return weekOf(e.t)===w;}).length;
+  var lateDays={};all.forEach(function(e){if(isLate(e))lateDays[dayIdx(e.t)]=true;});
+  var streak=0;if(!lateDays[today]){for(var d=today-1;d>=0&&!lateDays[d];d--)streak++;}
+  function score(wk){
+    var u=all.filter(function(e){return weekOf(e.t)===wk;}).length,tk=tokensFor(wk);
+    var beats=S.log.filter(function(e){return e.k==='beat'&&weekOf(e.t)===wk;}).length;
+    var kept=0;for(var d=wk*7;d<wk*7+7&&d<today;d++)if(!lateDays[d])kept++;
+    return beats*25+kept*10+Math.max(0,tk-u)*20-Math.max(0,u-tk)*15;
+  }
+  var best=null;for(var i=0;i<w;i++){var sc=score(i);if(best==null||sc>best)best=sc;}
+  var money=skipped*S.price-(S.fundSpent||0);
+  return {size:size,w:w,day:today,skipped:skipped,total:all.length,used:used,tokens:tokensFor(w),streak:streak,
+    score:score(w),best:best,scoreOf:score,sugar:skipped*size.sugar,cal:skipped*size.cal,money:Math.max(0,money),
+    lastUsed:w>0?all.filter(function(e){return weekOf(e.t)===w-1;}).length:null,lateToday:!!lateDays[today]};
+}
+function hour12(h){return (h%12===0?12:h%12)+':00 '+(h<12?'AM':'PM');}
+
+// ---- Milestones. Every health line is tied to a source listed under Settings. ----
+function milestones(st){
+  var g=st.sugar,lb=g/453.6;
+  return [
+    {t:'First Coke skipped',d:'One '+st.size.label+' has '+st.size.sugar+' g of sugar. The American Heart Association suggests most women stay under 25 g of added sugar a day.',on:st.skipped>=1,need:'Skip 1 Coke'},
+    {t:'3 nights of curfew',d:'Caffeine lingers for hours. In a sleep study, a large dose taken 6 hours before bed still cut sleep by about an hour. A Coke has far less caffeine, but late ones still count.',on:st.streak>=3,need:'3 days in a row with no Coke after '+hour12(S.cutoff)},
+    {t:'Past the slump',d:'If cutting back brought headaches or tiredness, research finds that usually starts within a day, peaks around day 2, and is over within 2 to 9 days.',on:st.day>=9,need:'Reach day 10'},
+    {t:'10 Cokes skipped',d:'Each sip of soda starts an acid attack on tooth enamel that lasts about 20 minutes. Your teeth have sat out 10 drinks of that.',on:st.skipped>=10,need:'Skip 10 Cokes'},
+    {t:'1 pound of sugar skipped',d:'A full 1 lb bag of sugar that you did not drink.',on:lb>=1,need:n0(Math.max(0,453.6-g))+' g to go'},
+    {t:'Curfew for 2 weeks',d:'14 days in a row with no late Coke.',on:st.streak>=14,need:'14-day curfew streak'},
+    {t:'5 pounds of sugar skipped',d:'That is a large bag of sugar from the baking aisle.',on:lb>=5,need:n0(Math.max(0,2268-g))+' g to go'},
+    {t:'90 days on the plan',d:'In a 3-month study, people who cut back on sugar rated the same foods as tasting sweeter. Your next Coke may taste sweeter than you remember.',on:st.day>=89,need:'Reach day 90'},
+    {t:'10 pounds of sugar skipped',d:'Ten pounds. That is worth a brag.',on:lb>=10,need:n0(Math.max(0,4536-g))+' g to go'}
+  ];
+}
+
+// ---- Actions ----
+function logCoke(now){ensureWeeks(now);S.log.push({k:'coke',t:now});save();
+  var st=stats(now),left=st.tokens-st.used;
+  toast(left>=0?'Token used. '+left+' left this week. Enjoy it.':'Logged. That is '+(-left)+' over this week. Next week is a fresh set.',true);}
+function logBeat(now){ensureWeeks(now);S.log.push({k:'beat',t:now});save();toast('Craving beaten. +25 pts.',true);}
+function undo(){S.log.pop();save();ui.toast=null;render();}
+var toastTimer=null;
+function toast(text,canUndo){ui.toast={text:text,undo:canUndo};clearTimeout(toastTimer);toastTimer=setTimeout(function(){ui.toast=null;render();},6000);}
+
+// ---- 6 x 6 sudoku ----
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function boxOf(r,c){return Math.floor(r/2)*2+Math.floor(c/3);}
+function okAt(g,r,c,v){for(var i=0;i<6;i++){if(i!==c&&g[r*6+i]===v)return false;if(i!==r&&g[i*6+c]===v)return false;}
+  var br=Math.floor(r/2)*2,bc=Math.floor(c/3)*3;for(var y=br;y<br+2;y++)for(var x=bc;x<bc+3;x++)if((y!==r||x!==c)&&g[y*6+x]===v)return false;return true;}
+function countSolutions(g,limit){var i=g.indexOf(0);if(i<0)return 1;var r=Math.floor(i/6),c=i%6,n=0;
+  for(var v=1;v<=6&&n<limit;v++){if(okAt(g,r,c,v)){g[i]=v;n+=countSolutions(g,limit-n);g[i]=0;}}return n;}
+function newSudoku(){
+  var digits=shuffle([1,2,3,4,5,6]),rows=[],cols=[];
+  shuffle([0,1,2]).forEach(function(b){shuffle([0,1]).forEach(function(r){rows.push(b*2+r);});});
+  shuffle([0,1]).forEach(function(s){shuffle([0,1,2]).forEach(function(c){cols.push(s*3+c);});});
+  var g=[];for(var r=0;r<6;r++)for(var c=0;c<6;c++){var rr=rows[r],cc=cols[c];g.push(digits[(3*(rr%2)+Math.floor(rr/2)+cc)%6]);}
+  shuffle(Array.from({length:36},function(_,i){return i;})).forEach(function(i){
+    var keep=g[i];g[i]=0;if(countSolutions(g.slice(),2)!==1)g[i]=keep;});
+  return {given:g.map(function(v){return v!==0;}),cells:g,sel:-1};
+}
+function sudokuBad(p,i){var v=p.cells[i];return v!==0&&!okAt(p.cells,Math.floor(i/6),i%6,v);}
+function sudokuSolved(p){for(var i=0;i<36;i++)if(p.cells[i]===0||sudokuBad(p,i))return false;return true;}
+
+// ---- Trivia ----
+var TRIVIA=[
+['What is the capital of Australia?','Canberra','Sydney','Melbourne','Perth'],
+['Which element has the symbol Au?','Gold','Silver','Aluminum','Argon'],
+['Which is the largest ocean?','Pacific','Atlantic','Indian','Arctic'],
+['Who wrote Pride and Prejudice?','Jane Austen','Charlotte Bronte','Emily Bronte','George Eliot'],
+['What is the smallest prime number?','2','1','3','0'],
+['What is the capital of Michigan?','Lansing','Detroit','Grand Rapids','Ann Arbor'],
+['How many Great Lakes are there?','5','4','6','7'],
+['Who painted the Mona Lisa?','Leonardo da Vinci','Michelangelo','Raphael','Rembrandt'],
+['In what year did people first land on the Moon?','1969','1965','1971','1959'],
+['How many bones are in the adult human body?','206','186','226','312'],
+['What is the square root of 144?','12','14','11','16'],
+['Which country gave the Statue of Liberty to the United States?','France','England','Spain','Italy'],
+['What is the chemical formula for table salt?','NaCl','KCl','NaOH','H2O'],
+['Which is the largest planet in our solar system?','Jupiter','Saturn','Neptune','Earth'],
+['Which instrument has 88 keys?','Piano','Organ','Harp','Accordion'],
+['How many grams of sugar are in a 12 oz can of Coca-Cola?','39 g','19 g','29 g','49 g'],
+['What daily added sugar limit does the American Heart Association suggest for most women?','25 g','10 g','50 g','75 g'],
+['Which Great Lake lies entirely within the United States?','Lake Michigan','Lake Huron','Lake Erie','Lake Superior'],
+['How many squares are in a standard sudoku grid?','81','64','72','100'],
+['How many minutes are in a day?','1,440','1,240','1,640','2,400'],
+['What is the tallest mountain above sea level?','Mount Everest','K2','Denali','Kilimanjaro'],
+['At what Fahrenheit temperature does water freeze?','32','0','20','100'],
+['Which gas do plants take in from the air?','Carbon dioxide','Oxygen','Nitrogen','Helium'],
+['How many sides does a hexagon have?','6','5','7','8'],
+['Which is the hardest natural substance?','Diamond','Quartz','Granite','Steel'],
+['Which is the longest river in South America?','Amazon','Orinoco','Parana','Magdalena']
+];
+function newQuestion(c){var pool=TRIVIA.map(function(_,i){return i;}).filter(function(i){return c.asked.indexOf(i)<0;});
+  if(!pool.length){c.asked=[];pool=TRIVIA.map(function(_,i){return i;});}
+  var i=pool[Math.floor(Math.random()*pool.length)];c.asked.push(i);var q=TRIVIA[i];
+  c.q={text:q[0],right:q[1],opts:shuffle(q.slice(1)),picked:null};}
+
+// ---- Craving check ----
+var tick=null;
+function startCrave(){ui.crave={end:Date.now()+180000,mode:'puzzle',p:newSudoku(),asked:[],correct:0,q:null,solved:false};
+  clearInterval(tick);tick=setInterval(function(){if(!ui.crave){clearInterval(tick);return;}
+    var el=document.getElementById('clock');if(el)el.textContent=clock();
+    if(Date.now()>=ui.crave.end&&!ui.crave.timeUp){ui.crave.timeUp=true;render();}},500);}
+function clock(){var s=Math.max(0,Math.ceil((ui.crave.end-Date.now())/1000));return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
+function craveWon(){var c=ui.crave;return c.solved||c.correct>=3||c.timeUp||Date.now()>=c.end;}
+
+// ---- Views ----
+function vSetup(){
+  return '<h1>Fizzle</h1><p class="md" style="margin:0">Fewer Cokes, on your terms. You set a weekly number, enjoy those, and score points for everything else.</p>'+
+  '<div class="card">'+form({name:'',baseline:10,tokens:4,size:'can',price:'2.00',cutoff:14,fundName:'Date night',fundGoal:'80'})+
+  '</div><button class="primary" data-act="setup">Start</button>'+(ui.msg?'<div class="sm" style="color:var(--red)">'+esc(ui.msg)+'</div>':'');
+}
+function form(v){
+  var sizes=Object.keys(SIZES).map(function(k){return '<option value="'+k+'"'+(v.size===k?' selected':'')+'>'+SIZES[k].label+'</option>';}).join('');
+  var hours='';for(var h=10;h<=20;h++)hours+='<option value="'+h+'"'+(Number(v.cutoff)===h?' selected':'')+'>'+hour12(h)+'</option>';
+  return '<label for="f-name">Your name</label><input id="f-name" value="'+esc(v.name)+'" autocomplete="off">'+
+  '<label for="f-baseline">Cokes in a normal week right now</label><input id="f-baseline" type="number" inputmode="numeric" min="1" max="99" value="'+esc(v.baseline)+'">'+
+  '<label for="f-tokens">Cokes you want each week (your tokens)</label><input id="f-tokens" type="number" inputmode="numeric" min="0" max="99" value="'+esc(v.tokens)+'">'+
+  '<label for="f-size">Your usual size</label><select id="f-size">'+sizes+'</select>'+
+  '<label for="f-price">What one usually costs ($)</label><input id="f-price" type="number" inputmode="decimal" min="0" step="0.01" value="'+esc(v.price)+'">'+
+  '<label for="f-cutoff">No Coke after</label><select id="f-cutoff">'+hours+'</select>'+
+  '<label for="f-fundName">What the savings are for</label><input id="f-fundName" value="'+esc(v.fundName)+'" autocomplete="off">'+
+  '<label for="f-fundGoal">Goal ($)</label><input id="f-fundGoal" type="number" inputmode="decimal" min="1" step="1" value="'+esc(v.fundGoal)+'">';
+}
+function readForm(){
+  function val(id){return document.getElementById(id).value;}
+  var o={name:val('f-name').trim().slice(0,30),baseline:Math.round(Number(val('f-baseline'))),tokens:Math.round(Number(val('f-tokens'))),size:val('f-size'),
+    price:Number(val('f-price')),cutoff:Number(val('f-cutoff')),fundName:val('f-fundName').trim().slice(0,30)||'Savings',fundGoal:Number(val('f-fundGoal'))};
+  if(!(o.baseline>=1&&o.baseline<=99))return 'Enter how many Cokes a normal week has, from 1 to 99.';
+  if(!(o.tokens>=0&&o.tokens<=o.baseline))return 'Tokens should be between 0 and your normal week.';
+  if(!(o.price>=0&&o.price<1000))return 'Enter a price.';
+  if(!(o.fundGoal>=1))return 'Enter a goal of at least $1.00.';
+  return o;
+}
+function vHome(now){
+  var st=stats(now),left=st.tokens-st.used,dots='';
+  for(var i=0;i<Math.max(st.tokens,st.used);i++)dots+='<div class="tok'+(i<st.used?(i>=st.tokens?' over':' used'):'')+'"></div>';
+  var bestLine=st.best==null?'Your first week sets the record to beat.':(st.score>st.best?'New record. Your old best was '+n0(st.best)+'.':n0(st.best-st.score)+' pts to beat your record of '+n0(st.best)+'.');
+  var pct=st.best?Math.min(100,Math.max(0,st.score/st.best*100)):Math.min(100,st.score/2);
+  var goalPct=Math.min(100,st.money/S.fundGoal*100),ms=milestones(st),got=ms.filter(function(m){return m.on;}),next=ms.filter(function(m){return !m.on;})[0];
+  var sug='';
+  if(st.w>0&&st.lastUsed!=null&&st.lastUsed<tokensFor(st.w-1)&&S.tokens>0&&S.sugSeen!==st.w&&S.tokens===st.tokens){
+    sug='<div class="card done"><div class="eyebrow" style="color:var(--tealdk)">Level up?</div><div class="md" style="margin:4px 0 8px">Last week you had tokens to spare. Want to drop to '+(S.tokens-1)+' a week?</div><div style="display:flex;gap:8px"><button class="small" data-act="drop">Drop to '+(S.tokens-1)+'</button><button class="ghost" data-act="keep">Keep '+S.tokens+'</button></div></div>';}
+  return '<div class="row"><h1>Fizzle</h1><div class="sm" style="font-weight:600">Week '+(st.w+1)+' · Day '+(st.day%7+1)+'</div></div>'+
+  '<div class="dark"><div class="eyebrow" style="color:var(--soft)">This week\'s Cokes</div><div class="tokens" style="margin:10px 0">'+(dots||'<div class="sm" style="color:var(--soft)">No tokens this week</div>')+
+  '<div style="margin-left:auto;text-align:right"><div class="num" style="font-size:30px">'+(left>=0?left+' left':(-left)+' over')+'</div><div class="sm" style="color:var(--soft)">of '+st.tokens+' tokens</div></div></div>'+
+  '<div class="md" style="color:#E2E8F0">'+(left>0?'Tokens are yours to enjoy.':left===0?'All used. Every craving you beat from here is points.':'Over this week. It happens. A fresh set starts next week.')+(st.lastUsed!=null?' Last week you had '+st.lastUsed+'.':'')+'</div></div>'+sug+
+  '<div class="card"><div class="row md" style="font-weight:600"><div>This week: '+n0(st.score)+' pts</div></div><div class="bar" style="margin:8px 0"><div style="width:'+pct+'%"></div></div><div class="sm">'+bestLine+'</div></div>'+
+  '<div class="grid2">'+
+  tile('Cokes skipped',n0(st.skipped),'vs your old normal')+
+  tile('Sugar skipped',n0(st.sugar)+' g','about '+n0(st.sugar/4.2)+' teaspoons')+
+  tile(esc(S.fundName)+' fund',usd(st.money),goalPct>=100?'Goal reached':'of '+usd(S.fundGoal)+' goal')+
+  tile('Curfew streak',st.streak+(st.streak===1?' day':' days'),st.lateToday?'late Coke today':'no Coke after '+hour12(S.cutoff))+'</div>'+
+  (goalPct>=100?'<div class="card done"><div class="md" style="font-weight:600">You filled the '+esc(S.fundName)+' fund. Go spend it.</div><button class="small" style="margin-top:8px" data-act="cashout">I spent it. Start the next one</button></div>':'')+
+  '<div class="card done"><div class="eyebrow" style="color:var(--tealdk)">'+(got.length?'Latest milestone':'First milestone')+'</div><div class="md" style="font-weight:600;margin-top:4px">'+esc(got.length?got[got.length-1].t:next.t)+'</div><div class="sm" style="color:#2D3748">'+(got.length?(next?'Next: '+esc(next.t)+'. '+esc(next.need)+'.':'Every milestone unlocked.'):esc(next.need)+'.')+'</div></div>'+
+  '<div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><button class="primary" data-act="crave">I want a Coke</button><button data-act="coke">I had one (use a token)</button></div>';
+}
+function tile(a,b,c){return '<div class="card"><div class="sm">'+a+'</div><div class="num">'+b+'</div><div class="sm">'+c+'</div></div>';}
+function vCrave(){
+  var c=ui.crave,won=craveWon(),body;
+  if(c.mode==='puzzle'){
+    var cells='';for(var i=0;i<36;i++){var v=c.p.cells[i],r=Math.floor(i/6),col=i%6;
+      cells+='<button class="cell'+(c.p.given[i]?'':' blank')+(c.p.sel===i?' sel':'')+(sudokuBad(c.p,i)?' bad':'')+(col===2?' br':'')+(r%2===1&&r<5?' bb':'')+'" data-act="cell" data-i="'+i+'" aria-label="Row '+(r+1)+', column '+(col+1)+(v?', '+v:', empty')+'"'+(c.p.given[i]?' disabled style="opacity:1"':'')+'>'+(v||'')+'</button>';}
+    var pad='';for(var d=1;d<=6;d++)pad+='<button data-act="digit" data-d="'+d+'">'+d+'</button>';pad+='<button data-act="digit" data-d="0" aria-label="Clear">×</button>';
+    body='<div class="sud">'+cells+'</div><div class="pad">'+pad+'</div><div class="sm" style="color:var(--soft)">'+(c.solved?'Solved.':'Each row, column and 2 by 3 box needs 1 to 6.')+' <button class="ghost" style="color:var(--amber)" data-act="mode">Switch to trivia</button></div>';
+  }else{
+    var q=c.q,opts=q.opts.map(function(o,i){var cls=q.picked==null?'':(o===q.right?' right':(q.picked===i?' wrong':''));return '<button class="opt'+cls+'" data-act="answer" data-i="'+i+'"'+(q.picked!=null?' disabled style="opacity:1"':'')+'>'+esc(o)+'</button>';}).join('');
+    body='<div class="sm" style="color:var(--soft)">'+Math.min(3,c.correct)+' of 3 right</div><div class="md" style="font-weight:600;font-size:17px">'+esc(q.text)+'</div><div style="display:flex;flex-direction:column;gap:8px">'+opts+'</div>'+(q.picked!=null?'<button class="small" data-act="nextq">Next question</button>':'')+'<div class="sm" style="color:var(--soft)"><button class="ghost" style="color:var(--amber)" data-act="mode">Switch to sudoku</button></div>';
+  }
+  var st=stats(Date.now()),left=st.tokens-st.used;
+  return '<div class="full onDark"><div class="in"><div><button class="ghost" style="color:var(--soft)" data-act="closeCrave">Back</button></div><div><h1>Craving check</h1><div class="md" style="color:#E2E8F0;margin-top:6px">'+(won?'You outlasted it. Still want one? Your call.':'Solve it, get 3 trivia right, or outlast the timer. If you still want a Coke after, it is yours.')+'</div></div>'+
+  '<div class="row" style="background:var(--navy2);border-radius:14px;padding:10px 16px;align-items:center"><div class="sm" style="color:var(--soft)">Time left</div><div class="num" id="clock" style="color:var(--amber);font-size:30px">'+clock()+'</div></div>'+body+
+  '<div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><button class="primary" data-act="beat"'+(won?'':' disabled')+'>Craving passed (+25 pts)</button><button data-act="cokeFromCrave">'+(left>0?'Use a token ('+left+' left this week)':'Have one anyway')+'</button><div class="sm" style="color:var(--soft);text-align:center">Using a token is not a loss. It is part of the plan.</div></div></div></div>';
+}
+function vWins(now){
+  var st=stats(now),ms=milestones(st),h='<h1>Wins</h1>';
+  h+='<div class="brag"><div class="eyebrow" style="color:var(--soft)">'+esc(S.name||'My')+(S.name?"'s":'')+' Fizzle card</div><div class="num" style="font-size:34px">'+n0(st.skipped)+' Cokes skipped</div><div class="md" style="color:#E2E8F0">'+n0(st.sugar)+' g of sugar · '+n0(st.cal)+' calories · '+usd(st.skipped*S.price)+' saved · day '+(st.day+1)+'</div></div>'+
+  '<button data-act="brag">Copy this to brag</button>';
+  h+='<h2 style="margin-top:8px">Milestones</h2>';
+  ms.forEach(function(m){h+='<div class="card '+(m.on?'done':'lock')+'"><div class="md" style="font-weight:600">'+esc(m.t)+'</div><div class="sm" style="color:#2D3748">'+esc(m.on?m.d:m.need+'.')+'</div></div>';});
+  h+='<h2 style="margin-top:8px">Weeks</h2>';
+  for(var w=st.w;w>=0;w--){var u=cokes().filter(function(e){return weekOf(e.t)===w;}).length;
+    h+='<div class="card row"><div class="md" style="font-weight:600">Week '+(w+1)+(w===st.w?' (now)':'')+'</div><div class="sm">'+u+' of '+tokensFor(w)+' tokens · '+n0(st.scoreOf(w))+' pts</div></div>';}
+  return h;
+}
+function vSettings(){
+  var h='<h1>Settings</h1><div class="card">'+form({name:S.name,baseline:S.baseline,tokens:S.tokens,size:S.size,price:S.price.toFixed(2),cutoff:S.cutoff,fundName:S.fundName,fundGoal:S.fundGoal})+'<button class="small" style="margin-top:12px" data-act="saveSettings">Save</button>'+(ui.msg?'<div class="sm" style="margin-top:6px">'+esc(ui.msg)+'</div>':'')+'</div>';
+  var week=S.log.map(function(e,i){return {e:e,i:i};}).filter(function(x){return weekOf(x.e.t)===weekOf(Date.now());}).reverse();
+  h+='<h2 style="margin-top:8px">This week\'s log</h2>'+(week.length?week.map(function(x){var d=new Date(x.e.t);return '<div class="card row" style="align-items:center"><div class="md">'+(x.e.k==='coke'?'Coke':'Craving beaten')+' · '+d.toLocaleDateString('en-US',{weekday:'short'})+' '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'</div><button class="ghost" data-act="del" data-i="'+x.i+'">Remove</button></div>';}).join(''):'<div class="sm">Nothing logged yet this week.</div>');
+  h+='<h2 style="margin-top:8px">Backup</h2><div class="card"><div class="sm">Your data lives only on this phone. Copy a backup now and then, and paste it into Notes.</div><div style="display:flex;gap:8px;margin:8px 0"><button class="small" data-act="backup">Copy backup</button></div><label for="f-restore">Restore from a backup</label><textarea id="f-restore" placeholder="Paste a backup here"></textarea>'+
+  (ui.confirm==='restore'?'<div class="md" style="margin:8px 0">Replace everything on this phone with the pasted backup?</div><div style="display:flex;gap:8px"><button class="small" data-act="restoreYes">Replace</button><button class="ghost" data-act="cancel">Cancel</button></div>':'<button class="small" style="margin-top:8px" data-act="restore">Restore</button>')+
+  (ui.confirm==='reset'?'<div class="md" style="margin:12px 0 8px">Erase everything and start over?</div><div style="display:flex;gap:8px"><button class="small" data-act="resetYes">Erase</button><button class="ghost" data-act="cancel">Cancel</button></div>':'<div><button class="ghost" style="color:var(--red);margin-top:8px" data-act="reset">Start over</button></div>')+'</div>';
+  h+='<h2 style="margin-top:8px">Where the facts come from</h2><div class="card sm" style="color:var(--ink);line-height:1.6">Sugar, calories and caffeine: the Coca-Cola nutrition label.<br><a href="https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/sugar/added-sugars" target="_blank" rel="noopener">American Heart Association: added sugars</a><br><a href="https://pubmed.ncbi.nlm.nih.gov/15448977/" target="_blank" rel="noopener">Juliano and Griffiths, 2004: caffeine withdrawal</a><br><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3805807" target="_blank" rel="noopener">Drake and others, 2013: caffeine and sleep</a><br><a href="https://wda.org/for-the-public/sip-tips" target="_blank" rel="noopener">Wisconsin Dental Association: Sip Tips</a><br><a href="https://pubmed.ncbi.nlm.nih.gov/26607941/" target="_blank" rel="noopener">Wise and others, 2016: sugar and sweet taste</a><br>Fizzle is a habit game, not medical advice.</div>';
+  return h;
+}
+function render(){
+  var app=document.getElementById('app'),now=Date.now(),h;
+  if(!S){app.innerHTML=vSetup();return;}
+  ensureWeeks(now);
+  h=ui.tab==='wins'?vWins(now):ui.tab==='settings'?vSettings():vHome(now);
+  h+='<nav><div>'+['home','wins','settings'].map(function(t){return '<button data-act="tab" data-t="'+t+'"'+(ui.tab===t?' class="on" aria-current="page"':'')+'>'+t.charAt(0).toUpperCase()+t.slice(1)+'</button>';}).join('')+'</div></nav>';
+  if(ui.crave)h+=vCrave();
+  if(ui.toast)h+='<div class="toast" role="status"><span>'+esc(ui.toast.text)+'</span>'+(ui.toast.undo?'<button data-act="undo">Undo</button>':'')+'</div>';
+  app.innerHTML=h;
+}
+function copy(text,ok){
+  function fallback(){var ta=document.getElementById('f-restore');if(ta){ta.value=text;ta.select();toast('Select all and copy the text in the box.',false);}else toast('Copy is blocked here.',false);render();}
+  try{navigator.clipboard.writeText(text).then(function(){toast(ok,false);render();},fallback);}catch(e){fallback();}
+}
+document.addEventListener('click',function(ev){
+  var b=ev.target.closest('[data-act]');if(!b)return;var a=b.dataset.act,now=Date.now(),c=ui.crave,o;
+  if(a==='setup'){o=readForm();if(typeof o==='string'){ui.msg=o;}else{S=Object.assign(o,{v:1,start:now,log:[],weekTokens:{0:o.tokens},fundSpent:0});ui.msg=null;save();}}
+  else if(a==='tab'){ui.tab=b.dataset.t;ui.msg=null;ui.confirm=null;window.scrollTo(0,0);}
+  else if(a==='coke'){logCoke(now);}
+  else if(a==='undo'){undo();return;}
+  else if(a==='crave'){startCrave();}
+  else if(a==='closeCrave'){ui.crave=null;}
+  else if(a==='cell'){c.p.sel=Number(b.dataset.i);}
+  else if(a==='digit'){if(c.p.sel>=0&&!c.p.given[c.p.sel]){c.p.cells[c.p.sel]=Number(b.dataset.d);if(sudokuSolved(c.p))c.solved=true;}}
+  else if(a==='mode'){c.mode=c.mode==='puzzle'?'trivia':'puzzle';if(c.mode==='trivia'&&!c.q)newQuestion(c);}
+  else if(a==='answer'){if(c.q.picked==null){c.q.picked=Number(b.dataset.i);if(c.q.opts[c.q.picked]===c.q.right)c.correct++;}}
+  else if(a==='nextq'){newQuestion(c);}
+  else if(a==='beat'){ui.crave=null;logBeat(now);}
+  else if(a==='cokeFromCrave'){ui.crave=null;logCoke(now);}
+  else if(a==='drop'){S.tokens=Math.max(0,S.tokens-1);S.weekTokens[weekOf(now)]=S.tokens;S.sugSeen=weekOf(now);save();toast('Now '+S.tokens+' a week. Nice.',false);}
+  else if(a==='keep'){S.sugSeen=weekOf(now);save();}
+  else if(a==='cashout'){S.fundSpent=(S.fundSpent||0)+S.fundGoal;save();toast('Enjoy it. The fund starts filling again.',false);}
+  else if(a==='saveSettings'){o=readForm();if(typeof o==='string'){ui.msg=o;}else{var changed=o.tokens!==S.tokens;Object.assign(S,o);if(changed)S.weekTokens[weekOf(now)]=o.tokens;save();ui.msg='Saved.';}}
+  else if(a==='del'){S.log.splice(Number(b.dataset.i),1);save();}
+  else if(a==='brag'){var st=stats(now);copy((S.name?S.name+' has':'I have')+' skipped '+n0(st.skipped)+' Cokes: '+n0(st.sugar)+' g of sugar and '+usd(st.skipped*S.price)+' not spent. Day '+(st.day+1)+' on Fizzle.','Copied. Paste it in a text.');return;}
+  else if(a==='backup'){copy(JSON.stringify(S),'Backup copied. Paste it into Notes.');return;}
+  else if(a==='restore'){ui.pending=document.getElementById('f-restore').value;try{o=JSON.parse(ui.pending);if(!o||o.v!==1||!Array.isArray(o.log))throw 0;ui.confirm='restore';}catch(e){toast('That does not look like a Fizzle backup.',false);}}
+  else if(a==='restoreYes'){S=JSON.parse(ui.pending);save();ui.confirm=null;ui.tab='home';toast('Backup restored.',false);}
+  else if(a==='reset'){ui.confirm='reset';}
+  else if(a==='resetYes'){S=null;mem=null;try{localStorage.removeItem(KEY);}catch(e){}ui.confirm=null;ui.tab='home';}
+  else if(a==='cancel'){ui.confirm=null;}
+  render();
+});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)render();});
+render();
+</script>
+</body>
+</html>
