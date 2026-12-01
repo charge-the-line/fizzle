@@ -64,13 +64,14 @@ textarea{min-height:90px;font-size:12px}
 .meter .tick{position:absolute;top:-5px;width:3px;height:28px;background:var(--ink);border-radius:2px}
 .pile{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .sp{width:14px;height:20px;border-radius:2px;background:#fff;border-top:5px solid #F2B544;border-bottom:2px solid #C9D3DF}
+.bag.big{width:62px;height:76px;font-size:15px}
 .bag{display:inline-flex;align-items:center;justify-content:center;width:44px;height:52px;border-radius:6px 6px 10px 10px;background:var(--amber);color:#14213D;font:700 12px Inter,sans-serif}
 .chart{position:relative;display:flex;gap:6px;align-items:stretch;height:170px;margin-top:10px}
 .chart .col{flex:1;display:flex;flex-direction:column;min-width:0;text-align:center}
 .chart .val{font-size:11px;font-weight:600;height:16px;color:var(--ink)}
 .chart .track{flex:1;display:flex;align-items:flex-end;border-bottom:1.5px solid #CBD5E0}
 .chart .bar{width:100%;background:var(--teal);border-radius:4px 4px 0 0}.chart .bar.grey{background:#8A99AD}
-.chart .lab{font-size:11px;color:var(--mute);height:20px;line-height:20px}.chart .today .lab{color:var(--ink);font-weight:700}
+.chart .lab{font-size:11px;color:var(--mute);height:20px;line-height:20px;white-space:nowrap;overflow:hidden}.chart .today .lab{color:var(--ink);font-weight:700}
 .chart .ref{position:absolute;left:0;right:0;border-top:1.5px dashed #8A99AD;pointer-events:none}.chart .ref span{position:absolute;right:0;top:-15px;font-size:10px;color:var(--mute);background:#fff;padding:0 3px}
 .lock{opacity:.55}.done{background:var(--tint)}
 a{color:var(--tealdk)}
@@ -86,14 +87,32 @@ a{color:var(--tealdk)}
 'use strict';
 // Demo mode: open the address with #demo on the end. It keeps its own
 // separate sample data and never reads or writes the real progress.
-var DEMO=(typeof location!=='undefined')&&location.hash==='#demo';
-var KEY=DEMO?'fizzle.demo':'fizzle.v1',DAY=86400000;
+var HASH=(typeof location!=='undefined')?location.hash:'';
+var DEMO=HASH==='#demo'||HASH==='#demo6',LONG=HASH==='#demo6';
+var KEY=LONG?'fizzle.demo6':DEMO?'fizzle.demo':'fizzle.v1',DAY=86400000;
 var SIZES={mini:{label:'7.5 oz mini can',sugar:25,cal:90,caf:21},can:{label:'12 oz can',sugar:39,cal:140,caf:34},bottle:{label:'20 oz bottle',sugar:65,cal:240,caf:57}};
 var mem=null;
 function load(){try{var t=localStorage.getItem(KEY);if(t)return JSON.parse(t);}catch(e){}return mem;}
 var saveFailed=false;
 function save(){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S));saveFailed=localStorage.getItem(KEY)==null;}catch(e){saveFailed=true;}}
+// Six months of made-up history: tokens step down from 5 a week to 1.
+function demoLong(now){
+  var d0=new Date(now-183*DAY);d0.setHours(8,0,0,0);var start=d0.getTime(),log=[],seed=7,wt={},best={};
+  function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
+  function at(day,hour){return start+day*DAY+(hour-8)*3600000;}
+  var plan=[5,4,4,4,3,3,3,3,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1],levels=['quick','hard','expert'];
+  for(var w=0;w<plan.length;w++){wt[w]=plan[w];
+    var used=Math.max(0,plan[w]-(rnd()<0.3?1:0)+(rnd()<0.12?1:0)),days=[0,1,2,3,4,5,6].sort(function(){return rnd()-0.5;});
+    for(var i=0;i<used;i++)log.push({k:'coke',t:at(w*7+days[i],rnd()<0.1?16:12)});
+    var beats=2+Math.floor(rnd()*3);for(i=0;i<beats;i++)log.push({k:'beat',t:at(w*7+Math.floor(rnd()*7),15)});
+    var lvl=levels[Math.min(2,Math.floor(w/3)%3+(w>12?1:0))],secs=Math.round({quick:110,hard:700,expert:1300}[lvl]*(1-w*0.012)*(0.9+rnd()*0.2));
+    log.push({k:'solve',t:at(w*7+Math.floor(rnd()*7),15),lvl:lvl,secs:secs});if(best[lvl]==null||secs<best[lvl])best[lvl]=secs;}
+  log=log.filter(function(e){return e.t<now;}).sort(function(a,b){return a.t-b.t;});
+  return {v:1,name:'Demo',baseline:10,tokens:1,size:'can',price:2,cutoff:14,fundName:'Date night',fundGoal:80,start:start,log:log,
+    weekTokens:wt,fundSpent:320,best:best,level:'expert'};
+}
 function demoState(now){
+  if(LONG)return demoLong(now);
   var d0=new Date(now-17*DAY);d0.setHours(8,0,0,0);var start=d0.getTime(),log=[];
   function at(day,hour){return start+day*DAY+(hour-8)*3600000;}
   [[0,12],[1,13],[2,16],[4,11],[5,12],[7,12],[9,13],[10,19],[12,11],[15,12]].forEach(function(x){log.push({k:'coke',t:at(x[0],x[1])});});
@@ -156,7 +175,16 @@ function milestones(st){
     {t:'Curfew for 2 weeks',d:'14 days in a row with no late Coke.',on:st.streak>=14,need:'14-day curfew streak'},
     {t:'5 pounds of sugar skipped',d:'That is a large bag of sugar from the baking aisle.',on:lb>=5,need:lbs(Math.max(0,2268-g))+' to go'},
     {t:'90 days on the plan',d:'In a 3-month study, people who cut back on sugar rated the same foods as tasting sweeter. Your next Coke may taste sweeter than you remember.',on:st.day>=89,need:'Reach day 90'},
-    {t:'10 pounds of sugar skipped',d:'Ten pounds. That is worth a brag.',on:lb>=10,need:lbs(Math.max(0,4536-g))+' to go'}
+    {t:'10 pounds of sugar skipped',d:'Ten pounds. That is worth a brag.',on:lb>=10,need:lbs(Math.max(0,4536-g))+' to go'},
+    {t:'100 Cokes skipped',d:'One hundred times you would have had one, and did not.',on:st.skipped>=100,need:n0(Math.max(0,100-st.skipped))+' more to skip'},
+    {t:'Curfew for 30 days',d:'A full month with no late Coke.',on:st.streak>=30,need:'30-day curfew streak'},
+    {t:'6 months on the plan',d:'Half a year. This is just how you drink now.',on:st.day>=182,need:'Reach day 183'},
+    {t:'25 pounds of sugar skipped',d:'About the weight of a full carry-on bag, in sugar.',on:lb>=25,need:lbs(Math.max(0,11340-g))+' to go'},
+    {t:'250 Cokes skipped',d:'Two hundred and fifty. That is more than ten 24-packs left on the shelf.',on:st.skipped>=250,need:n0(Math.max(0,250-st.skipped))+' more to skip'},
+    {t:'Curfew for 100 days',d:'One hundred days with no late Coke.',on:st.streak>=100,need:'100-day curfew streak'},
+    {t:'1 year on the plan',d:'A whole year. Take a bow.',on:st.day>=364,need:'Reach day 365'},
+    {t:'50 pounds of sugar skipped',d:'Fifty pounds of sugar you never drank.',on:lb>=50,need:lbs(Math.max(0,22680-g))+' to go'},
+    {t:'500 Cokes skipped',d:'Five hundred. Few people ever change a habit this much.',on:st.skipped>=500,need:n0(Math.max(0,500-st.skipped))+' more to skip'}
   ];
 }
 
@@ -266,7 +294,7 @@ function vHome(now){
     sug='<div class="card done"><div class="eyebrow" style="color:var(--tealdk)">Level up?</div><div class="md" style="margin:4px 0 8px">Last week you had tokens to spare. Want to drop to '+(S.tokens-1)+' a week?</div><div style="display:flex;gap:8px"><button class="small" data-act="drop">Drop to '+(S.tokens-1)+'</button><button class="ghost" data-act="keep">Keep '+S.tokens+'</button></div></div>';}
   return '<div class="row"><h1>Fizzle</h1><div class="sm" style="font-weight:600">Week '+(st.w+1)+' · Day '+(st.day%7+1)+'</div></div>'+
   '<div class="dark"><div class="eyebrow" style="color:var(--soft)">This week\'s Cokes</div><div class="tokens" style="margin:10px 0">'+(dots||'<div class="sm" style="color:var(--soft)">No tokens this week</div>')+
-  '<div style="margin-left:auto;text-align:right"><div class="num" style="font-size:30px">'+(left>=0?left+' left':(-left)+' over')+'</div><div class="sm" style="color:var(--soft)">of '+st.tokens+' tokens</div></div></div>'+
+  '<div style="margin-left:auto;text-align:right"><div class="num" style="font-size:30px">'+(left>=0?left+' left':(-left)+' over')+'</div><div class="sm" style="color:var(--soft)">of '+st.tokens+(st.tokens===1?' token':' tokens')+'</div></div></div>'+
   '<div class="md" style="color:#E2E8F0">'+(left>0?'Tokens are yours to enjoy.':left===0?'All used. Every craving you beat from here is points.':'Over this week. It happens. A fresh set starts next week.')+(st.lastUsed!=null?' Last week you had '+st.lastUsed+'.':'')+'</div></div>'+sug+
   '<div class="card"><div class="row md" style="font-weight:600"><div>This week: '+n0(st.score)+' pts</div></div><div class="bar" style="margin:8px 0"><div style="width:'+pct+'%"></div></div><div class="sm">'+bestLine+'</div></div>'+
   '<div class="grid2">'+
@@ -329,18 +357,26 @@ function vHealth(now){
     bars+='<div class="col'+(d===st.day?' today':'')+'"><div class="val">'+(future?'':n0(pk(gd)))+'</div><div class="track"><div class="bar'+(gd===0?' zero':'')+'" style="height:'+(future?0:Math.max(gd/maxG*100,gd?4:0))+'%"></div></div><div class="lab">'+names[dayDate(d).getDay()]+'</div></div>';}
   h+='<div class="card"><div class="eyebrow" style="color:var(--mute)">This week, sugar packets by day</div><div class="chart"><div class="ref" style="bottom:'+(20+oldDaily/maxG*134)+'px"><span>old normal, '+n0(pk(oldDaily))+' a day</span></div>'+bars+'</div></div>';
   // Week by week
-  var before=S.baseline*size.sugar,first=Math.max(0,st.w-5),maxW=before,wb='';
+  var before=S.baseline*size.sugar,first=Math.max(0,st.w-6),maxW=before,wb='';
   for(w=first;w<=st.w;w++)maxW=Math.max(maxW,(perWeek[w]||0)*size.sugar);
   wb+='<div class="col"><div class="val">'+n0(pk(before))+'</div><div class="track"><div class="bar grey" style="height:'+(before/maxW*100)+'%"></div></div><div class="lab">Before</div></div>';
   for(w=first;w<=st.w;w++){var gw=(perWeek[w]||0)*size.sugar;
-    wb+='<div class="col'+(w===st.w?' today':'')+'"><div class="val">'+n0(pk(gw))+'</div><div class="track"><div class="bar'+(gw===0?' zero':'')+'" style="height:'+Math.max(gw/maxW*100,gw?4:0)+'%"></div></div><div class="lab">'+(w===st.w?'Now':'Wk '+(w+1))+'</div></div>';}
-  h+='<div class="card"><div class="eyebrow" style="color:var(--mute)">Week by week, sugar packets from Coke</div><div class="chart">'+wb+'</div><div class="sm">"Before" is a normal week when you started. "Now" is this week so far.</div></div>';
+    wb+='<div class="col'+(w===st.w?' today':'')+'"><div class="val">'+n0(pk(gw))+'</div><div class="track"><div class="bar'+(gw===0?' zero':'')+'" style="height:'+Math.max(gw/maxW*100,gw?4:0)+'%"></div></div><div class="lab">'+(w===st.w?'Now':String(w+1))+'</div></div>';}
+  h+='<div class="card"><div class="eyebrow" style="color:var(--mute)">Week by week, sugar packets from Coke</div><div class="chart">'+wb+'</div><div class="sm" style="margin-top:6px">Numbers along the bottom are weeks. "Before" is a normal week when you started. "Now" is this week so far.</div></div>';
+  // The long view, once there is one: average week in each 4-week block
+  if(st.w>=8){var blocks=Math.floor(st.w/4),fb=Math.max(0,blocks-7),bb='',maxB=before,k;
+    bb+='<div class="col"><div class="val">'+n0(pk(before))+'</div><div class="track"><div class="bar grey" style="height:100%"></div></div><div class="lab">Before</div></div>';
+    for(k=fb;k<blocks;k++){var sum=0;for(w=k*4;w<k*4+4;w++)sum+=(perWeek[w]||0)*size.sugar;var avg=sum/4;
+      bb+='<div class="col"><div class="val">'+n0(pk(avg))+'</div><div class="track"><div class="bar'+(avg===0?' zero':'')+'" style="height:'+Math.max(avg/maxB*100,avg?3:0)+'%"></div></div><div class="lab">'+(k*4+1)+'-'+(k*4+4)+'</div></div>';}
+    h+='<div class="card"><div class="eyebrow" style="color:var(--mute)">The long view, sugar packets in an average week</div><div class="chart">'+bb+'</div><div class="sm" style="margin-top:6px">Each bar is 4 weeks, labeled by week number.</div></div>';}
   // What she did not drink
-  var bags=Math.floor(st.sugar/453.6),rest=Math.floor((st.sugar-bags*453.6)/4),bagHtml='';
-  for(i=0;i<bags;i++)bagHtml+='<span class="bag">1 lb</span>';
+  var bags=Math.floor(st.sugar/453.6),rest=Math.floor((st.sugar-bags*453.6)/4),bagHtml='',big=Math.floor(bags/5),small=bags%5;
+  for(i=0;i<big;i++)bagHtml+='<span class="bag big">5 lb</span>';
+  for(i=0;i<small;i++)bagHtml+='<span class="bag">1 lb</span>';
+  var showPk=bags<3?rest:0;
   h+='<div class="dark"><div class="eyebrow" style="color:var(--soft)">Sugar you did not drink</div><div class="num" style="font-size:34px;margin-top:4px">'+lbs(st.sugar)+'</div>'+
-  '<div class="pile" style="margin:10px 0" role="img" aria-label="'+bags+' one-pound bags and '+rest+' sugar packets">'+bagHtml+spoons(rest)+'</div>'+
-  '<div class="md" style="color:#E2E8F0">'+(st.sugar===0?'This fills up as the days go by. Each one is a sugar packet, and 113 of them make a 1 lb bag.':(bags?n0(bags)+' one-pound '+(bags===1?'bag':'bags')+' of sugar and ':'')+n0(rest)+(rest===1?' packet':' packets')+'.')+'</div></div>';
+  '<div class="pile" style="margin:10px 0" role="img" aria-label="'+bags+' pounds of sugar in bags and '+rest+' sugar packets">'+bagHtml+spoons(showPk)+'</div>'+
+  '<div class="md" style="color:#E2E8F0">'+(st.sugar===0?'This fills up as the days go by. Each one is a sugar packet, and 113 of them make a 1 lb bag.':(bags?n0(bags)+(bags===1?' pound':' pounds')+' of sugar in bags, plus ':'')+n0(rest)+(rest===1?' packet':' packets')+'.'+(big?' The big bags are 5 lb each.':''))+'</div></div>';
   h+='<div class="grid2">'+tile('Calories not drunk',n0(st.cal),'from '+n0(st.skipped)+' skipped')+tile('Caffeine skipped',n0(st.skipped*size.caf)+' mg','about '+size.caf+' mg each')+'</div>';
   return h;
 }
@@ -372,7 +408,7 @@ function render(){
   h=ui.tab==='health'?vHealth(now):ui.tab==='wins'?vWins(now):ui.tab==='settings'?vSettings():vHome(now);
   h+='<nav><div>'+['home','health','wins','settings'].map(function(t){return '<button data-act="tab" data-t="'+t+'"'+(ui.tab===t?' class="on" aria-current="page"':'')+'>'+t.charAt(0).toUpperCase()+t.slice(1)+'</button>';}).join('')+'</div></nav>';
   if(saveFailed)h='<div class="card" style="background:#FDE7E4"><div class="md" style="font-weight:600">This phone is not saving Fizzle\'s data.</div><div class="sm" style="color:#14213D">Turn off Private Browsing, or open Fizzle from its home-screen icon.</div></div>'+h;
-  if(DEMO)h='<div class="card" style="background:#FFF4D6"><div class="md" style="font-weight:700">Demo mode</div><div class="sm" style="color:#14213D">Sample data for trying things out. Real progress is stored separately and is not touched.</div><div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button class="small" data-act="demoReset">Reset demo</button><a class="md" href="./" style="padding:10px">Exit demo</a></div></div>'+h;
+  if(DEMO)h='<div class="card" style="background:#FFF4D6"><div class="md" style="font-weight:700">Demo mode</div><div class="sm" style="color:#14213D">'+(LONG?'Six months':'Three weeks')+' of sample data. Real progress is stored separately and is not touched.</div><div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button class="small" data-act="demoReset">Reset demo</button><a class="md" href="'+(LONG?'#demo':'#demo6')+'" style="padding:10px">'+(LONG?'See 3 weeks':'See 6 months')+'</a><a class="md" href="./" style="padding:10px">Exit</a></div></div>'+h;
   if(ui.crave)h+=vCrave();
   if(ui.toast)h+='<div class="toast" role="status"><span>'+esc(ui.toast.text)+'</span>'+(ui.toast.undo?'<button data-act="undo">Undo</button>':'')+'</div>';
   app.innerHTML=h;
